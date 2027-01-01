@@ -1,4 +1,4 @@
-import { getPeriod } from '../goals'
+import { getColor, getPeriod } from '../goals'
 import { formatShortDay } from '../time'
 
 function GoalItem({ goal, depth, ...props }) {
@@ -15,7 +15,7 @@ function GoalItem({ goal, depth, ...props }) {
       {/* 체크박스와 여백은 목표를 체크하고, 제목은 달력에서 이 목표의 일정들을 모두 선택한다. */}
       <div
         className="goal"
-        style={{ paddingLeft: 8 + depth * 18 }}
+        style={{ paddingLeft: 10 + depth * 22, '--color': getColor(goal.goal_id) }}
         onClick={(event) => !event.target.closest('button, input') && toggle()}
       >
         <input type="checkbox" checked={isSelected} aria-label={goal.title} onChange={toggle} />

@@ -1,3 +1,4 @@
+import { getColor } from '../goals'
 import { WEEKDAYS, getSegment, parseKey, toClock, toKey } from '../time'
 
 // 좁은 칸에 목표 이름까지 보이도록 정각은 시만 적는다.
@@ -36,11 +37,12 @@ export default function MonthView({
                   key={schedule.schedule_id}
                   type="button"
                   className={`event ${schedule.className}`}
+                  style={{ '--color': getColor(schedule.goal_id) }}
                   title={getTitle(schedule)}
                   onClick={() => onSelectSchedule(schedule)}
                 >
                   {schedule.unmet.length > 0 && <span aria-label="조건 부족">⚠ </span>}
-                  {toClock(segment.start)} {getTitle(schedule)}
+                  <span className="event-time">{toClock(segment.start)} </span>{getTitle(schedule)}
                 </button>
               )
             })}
@@ -53,6 +55,7 @@ export default function MonthView({
                   key={`${range.goal_id}-${range.start_time}`}
                   type="button"
                   className="range"
+                  style={{ '--color': getColor(range.goal_id) }}
                   title={text}
                   onClick={() => onSelectRange(range)}
                 >{text}</button>

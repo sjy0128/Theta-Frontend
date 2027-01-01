@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { getFamily, getPeriod } from '../goals'
+import { getColor, getFamily, getPeriod } from '../goals'
 import {
   addDays, addMonths, assignLanes, formatDay, formatRange, getMonthDays, getSegment, getWeek, toClock, toKey, toMinutes,
 } from '../time'
 import GoalForm from './GoalForm'
 import GoalPanel from './GoalPanel'
+import Icon from './Icon'
 import MonthView from './MonthView'
 import ScheduleDialog from './ScheduleDialog'
+import Summary from './Summary'
 import WeekView from './WeekView'
 
 // 서버는 한 번에 62일까지만 조회하므로 긴 기간은 나누어 부른다.
@@ -29,6 +31,7 @@ export default function CalendarPage({ data, reload }) {
   const [showConditions, setShowConditions] = useState(true)
   const [cursor, setCursor] = useState(toKey(new Date()))
   const [calendar, setCalendar] = useState({ schedules: [], available: [], timetable: [] })
+  const [upcoming, setUpcoming] = useState([])
   const [version, setVersion] = useState(0)
   const [goalForm, setGoalForm] = useState(null)
   const [scheduleForm, setScheduleForm] = useState(null)
@@ -57,6 +60,16 @@ export default function CalendarPage({ data, reload }) {
     }).catch((e) => !ignore && setError(e.message))
     return () => { ignore = true }
   }, [range, plannedIds, version, goals])
+
+  useEffect(() => {
+    let ignore = false
+    const today = toKey(new Date())
+    getSchedules(today, addDays(today, 61)).then((found) => {
+      const now = `${today}T${toClock(new Date().getHours() * 60 + new Date().getMinutes())}`
+      if (!ignore) setUpcoming(found.filter((s) => !s.is_completed && s.end_at > now))
+    }).catch((e) => !ignore && setError(e.message))
+    return () => { ignore = true }
+  }, [version, goals])
 
   // 일정이 바뀌면 목표의 일정 기간도 바뀌므로 목표까지 다시 불러온다.
   async function refresh() {
@@ -107,6 +120,7 @@ export default function CalendarPage({ data, reload }) {
     .map(([month, list]) => `${Number(month.slice(5))}월 ${list.length}개`).join(', ')
 
   const move = (step) => setCursor(view === 'month' ? addMonths(cursor, step) : addDays(cursor, step * 7))
+  const isInPeriod = (day) => view === 'week' || day.slice(0, 7) === cursor.slice(0, 7)
   const getGoalTitle = (id) => goals.find((g) => g.goal_id === id)?.title ?? ''
   const getTitle = (schedule) => schedule.title ?? getGoalTitle(schedule.goal_id)
   // 여러 목표를 골랐을 때만 어느 목표의 시간인지 적는다.
@@ -167,6 +181,7 @@ export default function CalendarPage({ data, reload }) {
         key: schedule.schedule_id,
         ...segment,
         className: `event ${schedule.className}`,
+        color: getColor(schedule.goal_id),
         label: `${formatRange(schedule.start_at, schedule.end_at)} ${getTitle(schedule)}`,
         content: (
           <>
@@ -192,35 +207,23 @@ export default function CalendarPage({ data, reload }) {
         onEdit={(target) => setGoalForm({ goal: target })}
       />
       <section className="calendar">
-        <header className="toolbar">
-          <h1>{view === 'month'
-            ? `${Number(cursor.slice(0, 4))}년 ${Number(cursor.slice(5, 7))}월`
-            : `${formatDay(days[0])} ~ ${formatDay(days[6])}`}</h1>
-          <div className="row">
-            <button type="button" aria-label="이전" onClick={() => move(-1)}>‹</button>
-            <button type="button" onClick={() => setCursor(toKey(new Date()))}>오늘</button>
-            <button type="button" aria-label="다음" onClick={() => move(1)}>›</button>
+        <header className="page-header">
+          <div>
+            <h1>달력</h1>
+            <p>목표에 맞는 시간을 찾아 일정을 잡으세요</p>
           </div>
-          <label className="check show-conditions">
-            <input type="checkbox" checked={showConditions} onChange={(e) => setShowConditions(e.target.checked)} />
-            조건 표시
-          </label>
-          <div className="segmented" role="group" aria-label="표시 형식">
-            <button type="button" aria-pressed={view === 'month'} onClick={() => setView('month')}>한 달</button>
-            <button type="button" aria-pressed={view === 'week'} onClick={() => setView('week')}>한 주</button>
-          </div>
+          <button type="button" className="primary" onClick={() => openDay(toKey(new Date()))}>
+            <Icon name="plus" />일정 추가
+          </button>
         </header>
-        <p className="guide">
-          {planned.length === 0 && '목표를 체크하면 그 목표의 일정과 할 수 있는 시간이 표시됩니다.'}
-          {planned.length > 0 && calendar.available.length === 0 && '이 기간에는 가능한 시간이 없어요. 시간표를 확인해 주세요.'}
-          {planned.length > 0 && calendar.available.length > 0 && !showConditions && '할 수 있는 시간을 보려면 조건 표시를 켜세요.'}
-          {planned.length > 0 && calendar.available.length > 0 && showConditions && (
-            <>
-              <span className="legend" /> 가능한 시간을 눌러 일정을 잡으세요.{' '}
-              {planned.map((goal) => `${goal.title}: ${getConditionNames(goal) ?? '조건 없음'}`).join(' / ')}
-            </>
-          )}
-        </p>
+        <Summary
+          periodName={view === 'month' ? `${Number(cursor.slice(5, 7))}월` : '이 주'}
+          upcoming={upcoming}
+          schedules={calendar.schedules.filter((s) => isInPeriod(s.start_at))}
+          available={calendar.available.filter((r) => isInPeriod(r.date))}
+          {...{ planned, getTitle, getConditionNames }}
+          onOpen={openSchedule}
+        />
         {picked.length > 0 && (
           <div className="picked-bar" role="status">
             <b>일정 {picked.length}개 선택됨</b>
@@ -231,21 +234,41 @@ export default function CalendarPage({ data, reload }) {
           </div>
         )}
         {error && <p className="error" role="alert">{error}</p>}
-        {view === 'month' ? (
-          <MonthView
-            days={days}
-            month={cursor.slice(0, 7)}
-            available={showConditions ? calendar.available : []}
-            schedules={schedules}
-            getTitle={getTitle}
-            getRangeTitle={getRangeTitle}
-            onSelectDay={openDay}
-            onSelectRange={openAvailable}
-            onSelectSchedule={openSchedule}
-          />
-        ) : (
-          <WeekView className={showConditions ? 'with-conditions' : ''} days={days} renderDay={renderDay} onSelectRange={openRange} />
-        )}
+        <div className="card board">
+          <header className="toolbar">
+            <h2>{view === 'month'
+              ? `${Number(cursor.slice(0, 4))}년 ${Number(cursor.slice(5, 7))}월`
+              : `${formatDay(days[0])} ~ ${formatDay(days[6])}`}</h2>
+            <div className="stepper">
+              <button type="button" aria-label="이전" onClick={() => move(-1)}><Icon name="left" /></button>
+              <button type="button" onClick={() => setCursor(toKey(new Date()))}>오늘</button>
+              <button type="button" aria-label="다음" onClick={() => move(1)}><Icon name="right" /></button>
+            </div>
+            <label className="check show-conditions">
+              <input type="checkbox" checked={showConditions} onChange={(e) => setShowConditions(e.target.checked)} />
+              조건 표시
+            </label>
+            <div className="segmented" role="group" aria-label="표시 형식">
+              <button type="button" aria-pressed={view === 'month'} onClick={() => setView('month')}>한 달</button>
+              <button type="button" aria-pressed={view === 'week'} onClick={() => setView('week')}>한 주</button>
+            </div>
+          </header>
+          {view === 'month' ? (
+            <MonthView
+              days={days}
+              month={cursor.slice(0, 7)}
+              available={showConditions ? calendar.available : []}
+              schedules={schedules}
+              getTitle={getTitle}
+              getRangeTitle={getRangeTitle}
+              onSelectDay={openDay}
+              onSelectRange={openAvailable}
+              onSelectSchedule={openSchedule}
+            />
+          ) : (
+            <WeekView className={showConditions ? 'with-conditions' : ''} days={days} renderDay={renderDay} onSelectRange={openRange} />
+          )}
+        </div>
       </section>
 
       {goalForm && (

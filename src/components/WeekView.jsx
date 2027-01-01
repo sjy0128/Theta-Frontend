@@ -12,7 +12,7 @@ const position = (start, end, lane) => ({
   ...(lane && { '--lane': lane[0], '--lanes': lane[1] }),
 })
 
-// 세로 시간축의 한 주 화면. renderDay는 { start, end, key, className, content, lane, onClick } 목록을 돌려준다.
+// 세로 시간축의 한 주 화면. renderDay는 { start, end, key, className, color, content, lane, onClick } 목록을 돌려준다.
 export default function WeekView({ className = '', days, renderDay, onSelectRange }) {
   const scroller = useRef(null)
   const [drag, setDrag] = useState(null)
@@ -76,8 +76,8 @@ export default function WeekView({ className = '', days, renderDay, onSelectRang
             onPointerUp={endDrag}
             onPointerCancel={() => setDrag(null)}
           >
-            {renderDay(day).map(({ key, start, end, className, content, label, lane, onClick }) => {
-              const props = { className: `block ${className}`, style: position(start, end, lane), title: label }
+            {renderDay(day).map(({ key, start, end, className, color, content, label, lane, onClick }) => {
+              const props = { className: `block ${className}`, style: { ...position(start, end, lane), '--color': color }, title: label }
               return onClick
                 ? <button key={key} type="button" {...props} onClick={onClick}>{content}</button>
                 : <div key={key} {...props}>{content}</div>

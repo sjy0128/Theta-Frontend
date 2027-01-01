@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from './api'
 import CalendarPage from './components/CalendarPage'
+import Icon from './components/Icon'
 import TimetablePage from './components/TimetablePage'
 
 async function fetchData() {
@@ -28,8 +29,14 @@ function App() {
       <header className="app-header">
         <span className="logo"><span className="symbol">θ</span>Theta</span>
         <nav>
-          <button type="button" aria-pressed={page === 'calendar'} onClick={() => setPage('calendar')}>달력</button>
-          <button type="button" aria-pressed={page === 'timetable'} onClick={() => setPage('timetable')}>시간표</button>
+          <button type="button" aria-pressed={page === 'calendar'} onClick={() => setPage('calendar')}>
+            <Icon name="calendar" />
+            달력
+          </button>
+          <button type="button" aria-pressed={page === 'timetable'} onClick={() => setPage('timetable')}>
+            <Icon name="clock" />
+            시간표
+          </button>
         </nav>
       </header>
       {error && <p className="error load-error" role="alert">{error}</p>}

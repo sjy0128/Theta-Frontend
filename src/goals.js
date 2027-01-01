@@ -13,3 +13,8 @@ export function getPeriod(goals, goal) {
     family.map((g) => g.last_end_at).sort().at(-1).slice(0, 10),
   ]
 }
+
+const COLORS = ['#d946a0', '#3b82f6', '#7c5cfc', '#0ea5a0', '#f28c28', '#e5484d']
+
+// 목표마다 늘 같은 색을 쓴다. 목표가 없는 일정은 회색으로 남긴다.
+export const getColor = (goalId) => (goalId ? COLORS[goalId % COLORS.length] : undefined)

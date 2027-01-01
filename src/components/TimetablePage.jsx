@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { addDays, formatDay, getWeek, getWeekday, toKey, toMinutes } from '../time'
 import EnvironmentPanel from './EnvironmentPanel'
+import Icon from './Icon'
 import ImpactDialog from './ImpactDialog'
 import SlotDialog from './SlotDialog'
 import WeekView from './WeekView'
@@ -85,25 +86,30 @@ export default function TimetablePage({ data, reload }) {
     <main className="page">
       <EnvironmentPanel {...{ environments, conditions, reload, save }} />
       <section className="calendar">
-        <header className="toolbar">
-          <h1>{formatDay(days[0])} ~ {formatDay(days[6])}</h1>
-          <div className="row">
-            <button type="button" aria-label="이전 주" onClick={() => setCursor(addDays(cursor, -7))}>‹</button>
-            <button type="button" onClick={() => setCursor(toKey(new Date()))}>오늘</button>
-            <button type="button" aria-label="다음 주" onClick={() => setCursor(addDays(cursor, 7))}>›</button>
+        <header className="page-header">
+          <div>
+            <h1>시간표</h1>
+            <p>{environments.length
+              ? '빈 시간을 끌어서 그때 어디에 있는지 채워 주세요. 매주 반복하거나 그날만 바꿀 수 있어요.'
+              : '먼저 왼쪽에서 환경을 추가해 주세요.'}</p>
           </div>
         </header>
-        <p className="guide">
-          {environments.length
-            ? '빈 시간을 끌어서 그때 어디에 있는지 채워 주세요. 매주 반복하거나 그날만 바꿀 수 있어요.'
-            : '먼저 왼쪽에서 환경을 추가해 주세요.'}
-        </p>
         {error && <p className="error" role="alert">{error}</p>}
-        <WeekView
-          days={days}
-          renderDay={renderDay}
-          onSelectRange={(day, start, end) => environments.length && setSlot({ day, start, end })}
-        />
+        <div className="card board">
+          <header className="toolbar">
+            <h2>{formatDay(days[0])} ~ {formatDay(days[6])}</h2>
+            <div className="stepper">
+              <button type="button" aria-label="이전 주" onClick={() => setCursor(addDays(cursor, -7))}><Icon name="left" /></button>
+              <button type="button" onClick={() => setCursor(toKey(new Date()))}>오늘</button>
+              <button type="button" aria-label="다음 주" onClick={() => setCursor(addDays(cursor, 7))}><Icon name="right" /></button>
+            </div>
+          </header>
+          <WeekView
+            days={days}
+            renderDay={renderDay}
+            onSelectRange={(day, start, end) => environments.length && setSlot({ day, start, end })}
+          />
+        </div>
       </section>
       {slot && <SlotDialog {...slot} environments={environments} save={save} onClose={() => setSlot(null)} />}
       {impact && (
