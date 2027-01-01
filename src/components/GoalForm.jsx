@@ -11,11 +11,12 @@ function getDescendantIds(goals, id) {
   return [id, ...children.flatMap((child) => getDescendantIds(goals, child.goal_id))]
 }
 
-export default function GoalForm({ goal, parentId, data, reload, onClose, onSaved }) {
+export default function GoalForm({ goal, parentId, data, reload, onClose, onSaved, onAddChild }) {
   const { goals, categories, conditions } = data
   const [title, setTitle] = useState(goal?.title ?? '')
   const [categoryId, setCategoryId] = useState(goal?.category_id ?? '')
   const [parent, setParent] = useState(goal ? goal.parent_goal_id : parentId)
+  const [isCompleted, setIsCompleted] = useState(goal?.is_completed ?? false)
   const [values, setValues] = useState(goal?.attribute_values ?? {})
   const [selected, setSelected] = useState(toConditionIds(goal?.required_condition))
   const [isManaging, setIsManaging] = useState(false)
@@ -44,7 +45,7 @@ export default function GoalForm({ goal, parentId, data, reload, onClose, onSave
 
     try {
       const saved = goal
-        ? await api.put(`/goals/${goal.goal_id}`, { ...body, is_completed: goal.is_completed })
+        ? await api.put(`/goals/${goal.goal_id}`, { ...body, is_completed: isCompleted })
         : await api.post('/goals', { ...body, category_id: categoryId })
       await onSaved(saved.goal_id)
     } catch (e) {
@@ -134,9 +135,16 @@ export default function GoalForm({ goal, parentId, data, reload, onClose, onSave
           />
         </div>
 
+        {goal && (
+          <label className="check">
+            <input type="checkbox" checked={isCompleted} onChange={(e) => setIsCompleted(e.target.checked)} />
+            목표 완료
+          </label>
+        )}
         {error && <p className="error" role="alert">{error}</p>}
         <footer className="dialog-footer">
           {goal && <button type="button" className="danger" onClick={remove}>삭제</button>}
+          {goal && <button type="button" onClick={() => onAddChild(goal.goal_id)}>하위 목표 추가</button>}
           <button type="submit" className="primary">저장</button>
         </footer>
       </form>

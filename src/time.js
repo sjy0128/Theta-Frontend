@@ -72,3 +72,25 @@ export function getSegment(schedule, day) {
     end: day === end ? toMinutes(schedule.end_at.slice(11, 16)) : 1440,
   }
 }
+
+// 겹치는 구간끼리 묶어 각 구간에 lane [몇 번째, 전체 칸 수]를 붙인다.
+export function assignLanes(items) {
+  const result = []
+  let group = []
+  let groupEnd = 0
+  const closeGroup = () => {
+    const count = Math.max(0, ...group.map((item) => item.index + 1))
+    result.push(...group.map(({ index, ...item }) => ({ ...item, lane: [index, count] })))
+    group = []
+  }
+  for (const item of [...items].sort((a, b) => a.start - b.start || b.end - a.end)) {
+    if (group.length && item.start >= groupEnd) closeGroup()
+    const used = group.filter((other) => other.end > item.start).map((other) => other.index)
+    let index = 0
+    while (used.includes(index)) index += 1
+    groupEnd = group.length ? Math.max(groupEnd, item.end) : item.end
+    group.push({ ...item, index })
+  }
+  closeGroup()
+  return result
+}

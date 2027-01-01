@@ -5,13 +5,15 @@ const HOUR_HEIGHT = 44
 const SNAP = 30
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour)
 
-const position = (start, end) => ({
+// lane은 [몇 번째, 전체 칸 수]. 시간이 겹치는 일정을 옆으로 나란히 놓는다.
+const position = (start, end, lane) => ({
   top: (start / 60) * HOUR_HEIGHT,
-  height: ((end - start) / 60) * HOUR_HEIGHT,
+  height: ((end - start) / 60) * HOUR_HEIGHT - (lane ? 6 : 0),
+  ...(lane && { '--lane': lane[0], '--lanes': lane[1] }),
 })
 
-// 세로 시간축의 한 주 화면. renderDay는 { start, end, key, className, content, onClick } 목록을 돌려준다.
-export default function WeekView({ days, renderDay, onSelectRange }) {
+// 세로 시간축의 한 주 화면. renderDay는 { start, end, key, className, content, lane, onClick } 목록을 돌려준다.
+export default function WeekView({ className = '', days, renderDay, onSelectRange }) {
   const scroller = useRef(null)
   const [drag, setDrag] = useState(null)
   const today = toKey(new Date())
@@ -52,7 +54,7 @@ export default function WeekView({ days, renderDay, onSelectRange }) {
   }
 
   return (
-    <div className="week" ref={scroller}>
+    <div className={`week ${className}`} ref={scroller}>
       <div className="week-head">
         <span />
         {days.map((day) => (
@@ -74,8 +76,8 @@ export default function WeekView({ days, renderDay, onSelectRange }) {
             onPointerUp={endDrag}
             onPointerCancel={() => setDrag(null)}
           >
-            {renderDay(day).map(({ key, start, end, className, content, label, onClick }) => {
-              const props = { className: `block ${className}`, style: position(start, end), title: label }
+            {renderDay(day).map(({ key, start, end, className, content, label, lane, onClick }) => {
+              const props = { className: `block ${className}`, style: position(start, end, lane), title: label }
               return onClick
                 ? <button key={key} type="button" {...props} onClick={onClick}>{content}</button>
                 : <div key={key} {...props}>{content}</div>

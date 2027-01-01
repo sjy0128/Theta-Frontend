@@ -1,6 +1,11 @@
 import { WEEKDAYS, getSegment, parseKey, toClock, toKey } from '../time'
 
-export default function MonthView({ days, month, available, schedules, getTitle, onSelectRange, onSelectSchedule }) {
+// 좁은 칸에 목표 이름까지 보이도록 정각은 시만 적는다.
+const shorten = (clock) => clock.replace(/^0/, '').replace(':00', '')
+
+export default function MonthView({
+  days, month, available, schedules, getTitle, getRangeTitle, onSelectDay, onSelectRange, onSelectSchedule,
+}) {
   const today = toKey(new Date())
 
   return (
@@ -22,16 +27,8 @@ export default function MonthView({ days, month, available, schedules, getTitle,
               type="button"
               className="day-number"
               aria-label={`${day}에 일정 추가`}
-              onClick={() => onSelectRange(day, ranges[0]?.start_time)}
+              onClick={() => onSelectDay(day)}
             >{parseKey(day).getDate()}</button>
-            {ranges.map(({ start_time, end_time }) => (
-              <button
-                key={start_time}
-                type="button"
-                className="range"
-                onClick={() => onSelectRange(day, start_time)}
-              >{end_time === '24:00' && start_time === '00:00' ? '종일 가능' : `${start_time}~${end_time}`}</button>
-            ))}
             {schedules.map((schedule) => {
               const segment = getSegment(schedule, day)
               return segment && (
@@ -45,6 +42,20 @@ export default function MonthView({ days, month, available, schedules, getTitle,
                   {schedule.unmet.length > 0 && <span aria-label="조건 부족">⚠ </span>}
                   {toClock(segment.start)} {getTitle(schedule)}
                 </button>
+              )
+            })}
+            {ranges.map((range) => {
+              const time = range.start_time === '00:00' && range.end_time === '24:00'
+                ? '종일' : `${shorten(range.start_time)}~${shorten(range.end_time)}시`
+              const text = `${time} ${getRangeTitle(range)}`.trim()
+              return (
+                <button
+                  key={`${range.goal_id}-${range.start_time}`}
+                  type="button"
+                  className="range"
+                  title={text}
+                  onClick={() => onSelectRange(range)}
+                >{text}</button>
               )
             })}
           </div>
