@@ -1,16 +1,30 @@
-# React + Vite
+# Theta Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+목표에 필요한 조건을 정해 두면, 그 조건을 갖춘 시간을 달력에서 찾아 일정을 잡을 수 있는 서비스입니다.
 
-Currently, two official plugins are available:
+예를 들어 컴퓨터활용능력 실기 연습에는 컴퓨터가 필요하지만 자습서 읽기에는 조명만 있으면 됩니다. 시간표에 도서관, 기숙사, 버스처럼 시간을 보내는 곳을 등록해 두면 목표마다 할 수 있는 시간이 따로 표시됩니다.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+백엔드: [Theta-Backend](https://github.com/sjy0128/Theta-Backend)
 
-## React Compiler
+## 주요 기능
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **목표**: 분류와 필요한 조건을 정하고, 큰 목표 아래에 하위 목표를 둡니다.
+- **시간표**: 매주 반복하는 시간표를 등록하고, 특정한 날만 바꿀 수 있습니다.
+- **달력**: 체크한 목표를 할 수 있는 시간과 일정을 한 달 또는 한 주 단위로 봅니다.
+- **일정**: 조건이 부족한 시간에 일정을 잡으면 무엇이 부족한지 알려 줍니다.
+- **시간표 변경 확인**: 시간표를 바꿔 조건이 부족해지는 일정이 생기면 목록을 보여 주고, 변경 취소, 일정 유지, 모두 삭제 중에서 고르게 합니다.
 
-## Expanding the ESLint configuration
+## 실행 방법
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+백엔드를 먼저 `http://127.0.0.1:8000`에서 실행합니다.
+
+```bash
+npm install
+npm run dev
+```
+
+`http://localhost:5173`에서 열립니다. `/api` 요청은 백엔드로 전달됩니다.
+
+## 사용 기술
+
+React, Vite
